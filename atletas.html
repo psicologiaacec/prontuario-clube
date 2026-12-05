@@ -9,7 +9,7 @@
 <body>
 
 <div class="topbar">
-  <span class="brand">Prontuário · Cuiabá EC</span>
+  <span class="brand"><img src="escudo.png" alt="Escudo do Cuiabá Esporte Clube" class="brand-escudo">Prontuário · Cuiabá EC</span>
   <div>
     <button onclick="window.location.href='atletas.html'" style="margin-right:8px;">Atletas</button>
     <button onclick="window.location.href='atendimentos.html'" style="margin-right:8px;">Atendimentos</button>
@@ -78,6 +78,7 @@ const db = getFirestore(app);
 
 let atletas = [];
 let atletasComAnamnese = new Set();
+let atletasAvaliacaoVencida = new Set();
 let pastaAberta = null;
 let usuarioAtual = null;
 
@@ -86,6 +87,7 @@ onAuthStateChanged(auth, (user) => {
   usuarioAtual = user;
   carregarAnamnesesExistentes();
   carregarAtletas();
+  carregarAvaliacoesVencidas();
 });
 
 window.sair = function () { signOut(auth).then(() => window.location.href = "index.html"); };
@@ -93,6 +95,32 @@ window.sair = function () { signOut(auth).then(() => window.location.href = "ind
 async function carregarAnamnesesExistentes() {
   const snap = await getDocs(collection(db, "anamneses"));
   atletasComAnamnese = new Set(snap.docs.map(d => d.id));
+}
+
+// aviso de avaliação periódica vencida (só para quem já tem ao menos uma avaliação)
+async function carregarAvaliacoesVencidas() {
+  try {
+    const [snapAv, snapCfg] = await Promise.all([getDocs(collection(db, "avaliacoes")), getDocs(collection(db, "avaliacao_config"))]);
+    const meses = {};
+    snapCfg.docs.forEach(d => { meses[d.id] = Number(d.data().periodicidadeMeses) || 6; });
+    const ultima = {};
+    snapAv.docs.forEach(d => {
+      const a = d.data();
+      if (a.atletaId && a.data && (!ultima[a.atletaId] || a.data > ultima[a.atletaId])) ultima[a.atletaId] = a.data;
+    });
+    const t = new Date();
+    const hoje = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    atletasAvaliacaoVencida = new Set(Object.keys(ultima).filter(id => {
+      const [y, m, dd] = ultima[id].split("-").map(Number);
+      const p = new Date(y, m - 1 + (meses[id] || 6), dd);
+      const prox = `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, "0")}-${String(p.getDate()).padStart(2, "0")}`;
+      return prox < hoje;
+    }));
+    renderizarPastas();
+    filtrar();
+  } catch (err) {
+    console.error(err); // sem as regras novas, a lista continua funcionando normalmente, só sem o aviso
+  }
 }
 
 function carregarAtletas() {
@@ -151,7 +179,7 @@ function criarLinhaAtleta(a, mostrarAno = false) {
   row.href = `atleta.html?id=${a.id}`;
   const semAnamnese = !atletasComAnamnese.has(a.id);
   row.innerHTML = `
-    <span>${escapeHtml(a.nome)}${semAnamnese ? '<span class="aviso-pill">sem anamnese</span>' : ''}</span>
+    <span>${escapeHtml(a.nome)}${semAnamnese ? '<span class="aviso-pill">sem anamnese</span>' : ''}${atletasAvaliacaoVencida.has(a.id) ? '<span class="aviso-pill">avaliação vencida</span>' : ''}</span>
     <span class="pill">${mostrarAno ? escapeHtml(a.ano || "—") + " · " : ""}${escapeHtml(a.categoria || "sem categoria")}</span>
   `;
   return row;

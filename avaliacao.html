@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avaliação periódica · Prontuário</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .grid2 { display: flex; flex-wrap: wrap; gap: 16px; }
+  .grid2 > .card { flex: 1 1 380px; min-width: 0; margin-bottom: 0; }
+  .escala { display: inline-flex; gap: 4px; flex-shrink: 0; }
+  .escala button {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid #D9D3C3;
+    background: #FFFFFF; color: #4A4A45; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .escala button.on { background: #304E38; border-color: #304E38; color: #F8F4EC; }
+  .item-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 0; border-top: 1px solid #EFEAD9; font-size: 13px;
+  }
+  .item-row:first-of-type { border-top: none; }
+  .item-row .txt { flex: 1; min-width: 0; }
+  .secao { margin-top: 20px; padding-top: 16px; border-top: 2px solid #EFEAD9; }
+  .secao:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+  .ciclo-card {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #FCFBF7; border-left: 3px solid #C0A258; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+  }
+  .chip {
+    border: 2px solid #D9D3C3; background: #FFFFFF; color: #55554E; border-radius: 20px;
+    padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .chip.on { border-color: #304E38; background: #E7EEE8; color: #304E38; }
+  table.comp { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.comp th { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #8C8A80; font-weight: 600; padding: 0 6px 8px; text-align: center; }
+  table.comp th:first-child, table.comp td:first-child { text-align: left; padding-left: 0; }
+  table.comp td { border-top: 1px solid #EFEAD9; padding: 8px 6px; text-align: center; }
+  .delta-up { color: #2F6B3F; font-weight: 700; }
+  .delta-down { color: #A0461F; font-weight: 700; }
+  .delta-flat { color: #6B6A63; font-weight: 700; }
+  .cls { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .cls-alto { background: #E3EEE5; color: #2F6B3F; }
+  .cls-medio { background: #FBF1DA; color: #7A5E12; }
+  .cls-baixo { background: #F6E3DA; color: #A0461F; }
+  .barra { height: 9px; background: #F1EBDD; border-radius: 5px; overflow: hidden; }
+  .barra > div { height: 9px; border-radius: 5px; }
+  .olhar-linha { display: grid; grid-template-columns: 74px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; color: #55554E; margin-top: 4px; }
+  .aviso-box { border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  .aviso-vencida { background: #F6E3DA; color: #7A2E12; border: 1px solid #E8C2B0; }
+  .aviso-ok { background: #FFF7E3; color: #6B5A2A; border: 1px solid #E9D8A6; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; font-size: 12px; color: #4A4A45; margin-top: 6px; }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .membro { background: #FCFBF7; border: 1px solid #E4DFD1; border-radius: 10px; padding: 12px; margin-top: 10px; }
+  #resumoCiclo .entry { font-size: 13px; }
+  .lista-mini .entry { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+
+  /* Modo aplicação (tablet) */
+  #modoAplicacao {
+    position: fixed; inset: 0; background: #F8F4EC; z-index: 1000; display: none;
+    flex-direction: column; overflow-y: auto;
+  }
+  #modoAplicacao .topo { background: #304E38; color: #F8F4EC; padding: 24px; }
+  #modoAplicacao .topo h2 { color: #F8F4EC; font-size: 22px; margin: 6px 0; }
+  #modoAplicacao .corpo { flex: 1; padding: 24px; max-width: 640px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  #modoAplicacao .pergunta { background: #FFFFFF; border: 1px solid #E4DFD1; border-radius: 16px; padding: 24px; }
+  #modoAplicacao .pergunta p { font-size: 20px; line-height: 1.45; margin: 0 0 22px; color: #2C2C2A; }
+  #modoAplicacao .opcoes { display: flex; justify-content: space-between; gap: 8px; }
+  #modoAplicacao .opcoes button {
+    width: 60px; height: 60px; border-radius: 50%; border: 2px solid #D9D3C3; background: #FFFFFF;
+    font-size: 20px; font-weight: 700; color: #4A4A45; cursor: pointer;
+  }
+  #modoAplicacao .opcoes button.on { background: #304E38; border-color: #304E38; color: #F8F4EC; }
+  #modoAplicacao .rotulos { display: flex; justify-content: space-between; font-size: 12px; color: #6B6A63; margin-top: 10px; }
+  #modoAplicacao .rodape { display: flex; gap: 10px; padding: 16px 24px 28px; max-width: 640px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  #modoAplicacao .rodape .btn { flex: 1; min-height: 52px; font-size: 16px; }
+  .progresso { height: 6px; background: rgba(248,244,236,.25); border-radius: 3px; margin-top: 12px; }
+  .progresso > div { height: 6px; background: #C0A258; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="topbar no-print">
+  <span class="brand"><img src="escudo.png" alt="Escudo do Cuiabá Esporte Clube" class="brand-escudo">Prontuário · Cuiabá EC</span>
+  <div>
+    <button onclick="window.location.href='atletas.html'" style="margin-right:8px;">Atletas</button>
+    <button onclick="window.location.href='atendimentos.html'" style="margin-right:8px;">Atendimentos</button>
+    <button onclick="window.location.href='atividades.html'" style="margin-right:8px;">Atividades coletivas</button>
+    <button onclick="window.location.href='registro.html'" style="margin-right:8px;">Planilha</button>
+    <button onclick="window.location.href='admin-tipos.html'" style="margin-right:8px;">Tipos de registro</button>
+    <button onclick="sair()">Sair</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+      <div>
+        <h1 id="nomeAtleta">—</h1>
+        <p class="sub" id="metaAtleta" style="margin-bottom:0;">—</p>
+      </div>
+      <a id="linkFicha" href="#" class="btn btn-outline" style="font-size:12px; text-decoration:none;">← Voltar à ficha</a>
+    </div>
+  </div>
+
+  <div class="subtab-bar">
+    <button class="subtab-btn active" id="btnCiclos" onclick="selecionarAba('ciclos')">Ciclos</button>
+    <button class="subtab-btn" id="btnAcsi" onclick="selecionarAba('acsi')">ACSI-28</button>
+  </div>
+
+  <!-- ===================== CICLOS ===================== -->
+  <div id="painelCiclos">
+    <div id="ciclosVisao">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <h2 style="margin:0;">Ciclos de avaliação</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <label for="periodicidade" style="margin:0;">Avaliar a cada</label>
+            <select id="periodicidade" style="width:auto;" onchange="salvarPeriodicidade()">
+              <option value="3">3 meses</option>
+              <option value="6">6 meses</option>
+            </select>
+            <button class="btn btn-primary" onclick="novoCiclo()">+ Nova avaliação</button>
+          </div>
+        </div>
+        <div id="avisoProxima"></div>
+        <div id="listaCiclos"></div>
+      </div>
+
+      <div id="comparacaoWrap" style="display:none;">
+        <div class="card">
+          <h2>Comparar ciclos</h2>
+          <p class="sub" style="margin-bottom:8px;">Selecione os ciclos que quer ver juntos. A comparação é sempre do atleta consigo mesmo.</p>
+          <div id="chipsCiclos" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+
+        <div class="grid2" style="margin-bottom:16px;">
+          <div class="card">
+            <h2>Perfil · autoavaliação do atleta</h2>
+            <p class="hint" style="margin-top:-8px;">Escala de 1 a 5</p>
+            <div id="radarCiclos" style="display:flex; justify-content:center;"></div>
+            <div id="legendaCiclos" class="legenda"></div>
+          </div>
+          <div class="card">
+            <h2>Evolução por dimensão</h2>
+            <p class="hint" id="resumoEvolucao" style="margin-top:-8px;"></p>
+            <div style="overflow-x:auto;" id="tabelaEvolucao"></div>
+          </div>
+        </div>
+
+        <div class="grid2">
+          <div class="card">
+            <h2 style="margin-bottom:4px;">Olhar do atleta x psicologia x comissão</h2>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:6px;">
+              <label for="cicloOlhares" style="margin:0;">Ciclo</label>
+              <select id="cicloOlhares" style="width:auto;" onchange="renderOlhares()"></select>
+            </div>
+            <div id="olhares"></div>
+          </div>
+          <div class="card">
+            <h2>Eventos, metas e observações</h2>
+            <div id="resumoCiclo"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="cicloForm" style="display:none;"></div>
+  </div>
+
+  <!-- ===================== ACSI-28 ===================== -->
+  <div id="painelAcsi" style="display:none;">
+    <div id="acsiVisao">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <div>
+            <h2 style="margin:0;">Aplicações do ACSI-28</h2>
+            <p class="hint" style="margin:2px 0 0;">Aplicado quando necessário. As datas não precisam seguir os ciclos.</p>
+          </div>
+          <button class="btn btn-primary" onclick="novaAplicacaoAcsi()">+ Registrar aplicação</button>
+        </div>
+        <div id="listaAcsi"></div>
+      </div>
+
+      <div id="acsiComparacaoWrap" style="display:none;">
+        <div class="card">
+          <h2>Comparar aplicações</h2>
+          <div id="chipsAcsi" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+        </div>
+        <div>
+          <div class="card">
+            <h2>Subescalas</h2>
+            <p class="hint" style="margin-top:-8px;">0 a 12 por subescala</p>
+            <div id="radarAcsi" style="display:flex; justify-content:center;"></div>
+            <div id="legendaAcsi" class="legenda"></div>
+          </div>
+          <div class="card">
+            <h2>Comparação entre aplicações</h2>
+            <div style="overflow-x:auto;" id="tabelaAcsi"></div>
+            <p class="hint">Classificação: Alto ≥75% · Médio 50–74% · Baixo &lt;50% (versão brasileira, Coimbra, Bara Filho &amp; Miranda, 2013).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="acsiForm" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- Modo aplicação: tela cheia para o atleta responder no tablet -->
+<div id="modoAplicacao" role="dialog" aria-modal="true" aria-label="Autoavaliação do atleta"></div>
+
+<script type="module">
+import { firebaseConfig } from "./firebase-config.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const params = new URLSearchParams(window.location.search);
+const atletaId = params.get("id");
+
+// =====================================================================
+// INSTRUMENTO DE MONITORAMENTO (12 dimensões, 2 itens cada, escala 1–5)
+// Itens com inv:true são invertidos (6 - resposta), para que nota alta = melhor.
+// =====================================================================
+const DIMENSOES = [
+  { id: "ansiedade", nome: "Controle da ansiedade", curto: "Ansiedade" },
+  { id: "emocional", nome: "Controle emocional", curto: "Controle emoc." },
+  { id: "adversidades", nome: "Enfrentamento de adversidades", curto: "Adversidades" },
+  { id: "posErro", nome: "Recuperação após o erro", curto: "Pós-erro" },
+  { id: "pressao", nome: "Desempenho sob pressão", curto: "Sob pressão" },
+  { id: "concentracao", nome: "Concentração", curto: "Concentração" },
+  { id: "confianca", nome: "Autoconfiança", curto: "Autoconfiança" },
+  { id: "motivacao", nome: "Motivação", curto: "Motivação" },
+  { id: "treinabilidade", nome: "Treinabilidade", curto: "Treinabilidade" },
+  { id: "comunicacao", nome: "Comunicação e trabalho em equipe", curto: "Comunicação" },
+  { id: "lideranca", nome: "Liderança", curto: "Liderança" },
+  { id: "frustracao", nome: "Tolerância à frustração", curto: "Frustração" }
+];
+
+const ITENS = [
+  { id: "i1", dim: "ansiedade", texto: "Antes dos jogos, consigo controlar o nervosismo." },
+  { id: "i2", dim: "ansiedade", texto: "O nervosismo antes ou durante o jogo atrapalha meu desempenho.", inv: true },
+  { id: "i3", dim: "emocional", texto: "Consigo controlar a raiva quando algo dá errado no jogo." },
+  { id: "i4", dim: "emocional", texto: "Quando fico frustrado, perco a cabeça em campo.", inv: true },
+  { id: "i5", dim: "adversidades", texto: "Quando o time está perdendo, continuo tentando e não desisto." },
+  { id: "i6", dim: "adversidades", texto: "Mantenho a calma em situações difíceis, como uma decisão injusta ou uma provocação." },
+  { id: "i7", dim: "posErro", texto: "Depois de errar, logo esqueço e me concentro no próximo lance." },
+  { id: "i8", dim: "posErro", texto: "Um erro meu costuma me desconcentrar pelo resto do jogo.", inv: true },
+  { id: "i9", dim: "pressao", texto: "Jogo bem em jogos decisivos e em momentos importantes." },
+  { id: "i10", dim: "pressao", texto: "Em momentos de muita pressão, eu travo.", inv: true },
+  { id: "i11", dim: "concentracao", texto: "Consigo manter a atenção no jogo do começo ao fim." },
+  { id: "i12", dim: "concentracao", texto: "Torcida, adversário ou meus próprios pensamentos me distraem com facilidade.", inv: true },
+  { id: "i13", dim: "confianca", texto: "Confio que consigo fazer as jogadas que sei fazer." },
+  { id: "i14", dim: "confianca", texto: "Acredito no meu potencial como atleta." },
+  { id: "i15", dim: "motivacao", texto: "Venho treinar porque gosto, não por obrigação." },
+  { id: "i16", dim: "motivacao", texto: "Me esforço para melhorar mesmo quando ninguém está cobrando." },
+  { id: "i17", dim: "treinabilidade", texto: "Aceito bem as correções do treinador." },
+  { id: "i18", dim: "treinabilidade", texto: "Coloco em prática as orientações que recebo." },
+  { id: "i19", dim: "comunicacao", texto: "Converso com os companheiros durante o jogo." },
+  { id: "i20", dim: "comunicacao", texto: "Coopero e me dou bem com o grupo." },
+  { id: "i21", dim: "lideranca", texto: "Ajudo a animar o time quando as coisas não vão bem." },
+  { id: "i22", dim: "lideranca", texto: "Os companheiros me procuram para orientar ou apoiar." },
+  { id: "i23", dim: "frustracao", texto: "Lido bem quando fico no banco ou não sou relacionado." },
+  { id: "i24", dim: "frustracao", texto: "Quando as coisas não saem como eu queria, consigo seguir em frente." }
+];
+
+// ordem de aplicação intercalada (evita duas perguntas seguidas da mesma dimensão)
+const ORDEM_APLICACAO = [...ITENS.filter((_, i) => i % 2 === 0), ...ITENS.filter((_, i) => i % 2 === 1)];
+
+const FUNCOES_COMISSAO = ["Treinador", "Auxiliar técnico", "Preparador físico", "Preparador de goleiros", "Outro"];
+const STATUS_META = ["", "Atingida", "Parcial", "Não atingida"];
+
+// =====================================================================
+// ACSI-28 (mesma redação do Baú; Concentração = itens 4, 11, 16, 25)
+// =====================================================================
+const ACSI_ITENS = [
+  "Diariamente ou semanalmente eu estabeleço metas muito específicas que me guiam no que fazer.",
+  "Eu tiro o maior proveito dos meus talentos e habilidades.",
+  "Quando o treinador ou técnico me diz como corrigir um erro que eu tenha cometido eu tenho tendência a ficar aborrecido/incomodado.",
+  "Quando estou praticando esporte, eu consigo focar minha atenção e bloquear distrações.",
+  "Eu permaneço positivo e entusiasmado durante a competição, não importa como a situação esteja.",
+  "Minha tendência é competir melhor sob pressão, pois eu penso mais claramente.",
+  "Eu me preocupo um pouco sobre o que as pessoas pensam sobre meu desempenho.",
+  "Tenho tendência a fazer muitos planos sobre como atingir minhas metas.",
+  "Eu sinto confiança de que irei competir bem.",
+  "Quando um técnico ou treinador me critica, eu fico aborrecido/incomodado ao invés de me sentir ajudado.",
+  "É fácil me manter concentrado em uma tarefa mesmo quando estou assistindo ou ouvindo algo.",
+  "Eu me pressiono muito ao me preocupar como será meu desempenho.",
+  "Eu estabeleço minhas próprias metas de desempenho para cada prática.",
+  "Eu não necessito que me recomendem a praticar ou competir duro. Eu dou 100%.",
+  "Se um técnico me criticar ou gritar comigo, eu corrijo o erro sem ficar aborrecido/incomodado com isso.",
+  "Eu lido com situações inesperadas no meu esporte muito bem.",
+  "Quando as coisas estão ruins, eu digo a mim mesmo para ficar calmo e isso funciona pra mim.",
+  "Quanto mais pressão houver na competição, mais eu gosto.",
+  "Durante as competições eu me preocupo se vou cometer erros ou não vou conseguir ir até o fim.",
+  "Eu tenho meu plano de competição completamente estruturado na minha mente muito antes de começar.",
+  "Quando eu sinto que estou ficando muito tenso, eu posso rapidamente relaxar meu corpo e me acalmar.",
+  "Para mim, situações sobre pressão são desafios que eu recebo bem.",
+  "Eu penso e imagino sobre o que irá acontecer se eu falhar ou estragar tudo.",
+  "Eu mantenho o controle emocional, não importa como as coisas estão indo comigo.",
+  "Para mim, é fácil direcionar minha atenção e focar em um único objeto ou pessoa.",
+  "Quando falho em minhas metas, isso me faz tentar ainda mais.",
+  "Eu aperfeiçoo minhas habilidades escutando cuidadosamente aos conselhos e instruções dos técnicos e treinadores.",
+  "Eu cometo menos erros quando estou sob pressão porque me concentro melhor."
+];
+const ACSI_SUBS = [
+  { nome: "Lidar com Adversidades", curto: "Adversidades", itens: [5, 17, 21, 24], inv: [] },
+  { nome: "Desempenho sob Pressão", curto: "Sob pressão", itens: [6, 18, 22, 28], inv: [] },
+  { nome: "Metas/Preparação Mental", curto: "Metas/prep. mental", itens: [1, 8, 13, 20], inv: [] },
+  { nome: "Concentração", curto: "Concentração", itens: [4, 11, 16, 25], inv: [] },
+  { nome: "Livre de Preocupação", curto: "Livre de preocup.", itens: [7, 12, 19, 23], inv: [7, 12, 19, 23] },
+  { nome: "Motivação e Confiança", curto: "Motivação/confiança", itens: [2, 9, 14, 26], inv: [] },
+  { nome: "Treinabilidade", curto: "Treinabilidade", itens: [3, 10, 15, 27], inv: [3, 10] }
+];
+
+const CORES_SERIES = [
+  { cor: "#A8893C", dash: "6 4" },
+  { cor: "#304E38", dash: "" },
+  { cor: "#5B7A8C", dash: "2 3" },
+  { cor: "#A0461F", dash: "8 3 2 3" },
+  { cor: "#6B8F3A", dash: "" }
+];
+
+let usuarioAtual = null;
+let atletaData = null;
+let ciclos = [];          // ordenados por data (mais antigo primeiro)
+let aplicacoesAcsi = [];  // idem
+let config = { periodicidadeMeses: 6 };
+let ciclosSelecionados = [];
+let acsiSelecionados = [];
+let form = null;          // estado do formulário de ciclo em edição
+let formAcsi = null;
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.href = "index.html"; return; }
+  if (!atletaId) { window.location.href = "atletas.html"; return; }
+  usuarioAtual = user;
+  document.getElementById("linkFicha").href = `atleta.html?id=${encodeURIComponent(atletaId)}`;
+  await carregarAtleta();
+  await Promise.all([carregarConfig(), carregarCiclos(), carregarAcsi()]);
+  if (params.get("aba") === "acsi") selecionarAba("acsi");
+});
+
+window.sair = function () { signOut(auth).then(() => window.location.href = "index.html"); };
+
+async function carregarAtleta() {
+  const snap = await getDoc(doc(db, "atletas", atletaId));
+  if (!snap.exists()) { window.location.href = "atletas.html"; return; }
+  atletaData = snap.data();
+  document.getElementById("nomeAtleta").textContent = atletaData.nome;
+  document.getElementById("metaAtleta").textContent =
+    `${atletaData.ano || "—"}${atletaData.categoria ? " · " + atletaData.categoria : ""}${atletaData.posicao ? " · " + atletaData.posicao : ""} · Avaliação periódica`;
+}
+
+async function carregarConfig() {
+  try {
+    const snap = await getDoc(doc(db, "avaliacao_config", atletaId));
+    if (snap.exists() && snap.data().periodicidadeMeses) config = snap.data();
+  } catch (err) { console.error(err); }
+  document.getElementById("periodicidade").value = String(config.periodicidadeMeses || 6);
+}
+
+window.salvarPeriodicidade = async function () {
+  const meses = Number(document.getElementById("periodicidade").value);
+  config.periodicidadeMeses = meses;
+  try {
+    await setDoc(doc(db, "avaliacao_config", atletaId), { periodicidadeMeses: meses, atualizadoEm: new Date().toISOString() }, { merge: true });
+  } catch (err) {
+    console.error(err);
+    alert("Não foi possível salvar a periodicidade. Confira se as regras do Firestore foram atualizadas.");
+  }
+  renderAvisoProxima();
+};
+
+window.selecionarAba = function (aba) {
+  document.getElementById("btnCiclos").classList.toggle("active", aba === "ciclos");
+  document.getElementById("btnAcsi").classList.toggle("active", aba === "acsi");
+  document.getElementById("painelCiclos").style.display = aba === "ciclos" ? "block" : "none";
+  document.getElementById("painelAcsi").style.display = aba === "acsi" ? "block" : "none";
+};
+
+// =====================================================================
+// CÁLCULOS
+// =====================================================================
+function notaItem(item, v) {
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return item.inv ? 6 - n : n;
+}
+
+function notasAtleta(respostas) {
+  const r = respostas || {};
+  const out = {};
+  DIMENSOES.forEach(d => {
+    const vals = ITENS.filter(i => i.dim === d.id).map(i => notaItem(i, r[i.id])).filter(v => v !== null);
+    out[d.id] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  });
+  return out;
+}
+
+function mediaComissao(membros) {
+  const out = {};
+  DIMENSOES.forEach(d => {
+    const vals = (membros || []).map(m => (m.notas || {})[d.id]).filter(v => v !== undefined && v !== null && v !== "").map(Number);
+    out[d.id] = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+  });
+  return out;
+}
+
+function contarRespostas(respostas) {
+  return ITENS.filter(i => respostas && respostas[i.id] !== undefined && respostas[i.id] !== null).length;
+}
+
+function acsiEscores(ap) {
+  if (ap.modo === "escores") return (ap.escores || []).map(v => (v === null || v === undefined || v === "") ? null : Number(v));
+  const r = ap.respostas || [];
+  return ACSI_SUBS.map(sub => {
+    let soma = 0;
+    for (const i of sub.itens) {
+      const v = r[i - 1];
+      if (v === null || v === undefined || v === "") return null;
+      soma += sub.inv.includes(i) ? 3 - Number(v) : Number(v);
+    }
+    return soma;
+  });
+}
+
+function classificar(pct) {
+  if (pct === null || pct === undefined || isNaN(pct)) return "";
+  if (pct >= 75) return '<span class="cls cls-alto">Alto</span>';
+  if (pct >= 50) return '<span class="cls cls-medio">Médio</span>';
+  return '<span class="cls cls-baixo">Baixo</span>';
+}
+
+function fmt1(v) { return v === null || v === undefined || isNaN(v) ? "—" : v.toFixed(1).replace(".", ","); }
+
+function deltaHtml(d, limiar = 0.3, casas = 1) {
+  if (d === null || isNaN(d)) return '<span class="delta-flat">—</span>';
+  const txt = (d > 0 ? "+" : "") + d.toFixed(casas).replace(".", ",");
+  if (d >= limiar) return `<span class="delta-up">▲ ${txt}</span>`;
+  if (d <= -limiar) return `<span class="delta-down">▼ ${txt}</span>`;
+  return `<span class="delta-flat">= ${txt}</span>`;
+}
+
+function somarMeses(iso, meses) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(y, m - 1 + meses, d);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+function hojeIso() {
+  const t = new Date();
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+
+// =====================================================================
+// RADAR (SVG)
+// =====================================================================
+function radarSvg(rotulos, series, max, opcoes = {}) {
+  const W = 460, H = 420, cx = 230, cy = 205, R = 140, n = rotulos.length;
+  const pt = (i, v) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    const r = R * Math.max(0, Math.min(v, max)) / max;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  };
+  const poly = vals => vals.map((v, i) => pt(i, v === null ? 0 : v).map(x => x.toFixed(1)).join(",")).join(" ");
+  let s = `<svg viewBox="-60 0 ${W + 120} ${H}" width="100%" style="max-width:540px; display:block;" role="img" aria-label="${escAttr(opcoes.aria || "Gráfico radar")}">`;
+  (opcoes.niveis || [max / 4, max / 2, max * 3 / 4, max]).forEach(l => {
+    s += `<polygon points="${poly(rotulos.map(() => l))}" fill="none" stroke="#E4DCCB" stroke-width="1"></polygon>`;
+  });
+  if (opcoes.linhaRef) {
+    s += `<polygon points="${poly(rotulos.map(() => opcoes.linhaRef))}" fill="none" stroke="#8CA591" stroke-width="1.5" stroke-dasharray="2 3"></polygon>`;
+  }
+  rotulos.forEach((_, i) => {
+    const [x, y] = pt(i, max);
+    s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#E4DCCB" stroke-width="1"></line>`;
+  });
+  series.forEach((se, k) => {
+    const ultimo = k === series.length - 1;
+    s += `<polygon points="${poly(se.valores)}" fill="${se.cor}" fill-opacity="${ultimo ? 0.2 : 0.08}" stroke="${se.cor}" stroke-width="${ultimo ? 2.5 : 2}" ${se.dash ? `stroke-dasharray="${se.dash}"` : ""}></polygon>`;
+    if (ultimo) se.valores.forEach((v, i) => {
+      if (v === null) return;
+      const [x, y] = pt(i, v);
+      s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${se.cor}"></circle>`;
+    });
+  });
+  rotulos.forEach((r, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    const x = cx + (R + 18) * Math.cos(a), y = cy + (R + 18) * Math.sin(a);
+    const anc = Math.abs(x - cx) < 20 ? "middle" : (x > cx ? "start" : "end");
+    s += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${anc}" font-size="12" fill="#4A4A45">${escHtml(r)}</text>`;
+  });
+  return s + "</svg>";
+}
+
+function legendaHtml(series) {
+  return series.map(se => `<span><svg width="24" height="6" aria-hidden="true"><line x1="0" y1="3" x2="24" y2="3" stroke="${se.cor}" stroke-width="3" ${se.dash ? `stroke-dasharray="${se.dash}"` : ""}></line></svg>${escHtml(se.nome)}</span>`).join("");
+}
+
+// =====================================================================
+// CICLOS — leitura e visão geral
+// =====================================================================
+async function carregarCiclos() {
+  try {
+    const snap = await getDocs(query(collection(db, "avaliacoes"), where("atletaId", "==", atletaId)));
+    ciclos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.error(err);
+    document.getElementById("listaCiclos").innerHTML = '<p class="error-msg">Não foi possível carregar as avaliações. Confira se as regras do Firestore foram atualizadas.</p>';
+    return;
+  }
+  ciclos.sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")) || (a.numero || 0) - (b.numero || 0));
+  ciclosSelecionados = ciclos.slice(-2).map(c => c.id);
+  document.getElementById("cicloOlhares").value = "";
+  renderVisaoCiclos();
+}
+
+function rotuloCiclo(c) {
+  return `Ciclo ${c.numero} · ${c.data ? formatarData(c.data) : "sem data"}`;
+}
+
+function renderAvisoProxima() {
+  const el = document.getElementById("avisoProxima");
+  if (ciclos.length === 0) {
+    el.innerHTML = `<div class="aviso-box aviso-ok">Nenhuma avaliação registrada ainda. Clique em "+ Nova avaliação" para fazer o Ciclo 1.</div>`;
+    return;
+  }
+  const ultimo = ciclos[ciclos.length - 1];
+  if (!ultimo.data) { el.innerHTML = ""; return; }
+  const proxima = somarMeses(ultimo.data, config.periodicidadeMeses || 6);
+  const vencida = proxima < hojeIso();
+  el.innerHTML = vencida
+    ? `<div class="aviso-box aviso-vencida"><strong>Avaliação vencida.</strong> A próxima era em ${formatarData(proxima)} (a cada ${config.periodicidadeMeses} meses).</div>`
+    : `<div class="aviso-box aviso-ok">Próxima avaliação: <strong>${formatarData(proxima)}</strong> (a cada ${config.periodicidadeMeses} meses).</div>`;
+}
+
+function renderVisaoCiclos() {
+  renderAvisoProxima();
+  const lista = document.getElementById("listaCiclos");
+  if (ciclos.length === 0) {
+    lista.innerHTML = "";
+    document.getElementById("comparacaoWrap").style.display = "none";
+    return;
+  }
+  lista.innerHTML = ciclos.slice().reverse().map(c => {
+    const meu = c.autorUid === usuarioAtual.uid;
+    const nCom = (c.comissao || []).length;
+    const partes = [
+      `atleta ${contarRespostas(c.respostasAtleta)}/${ITENS.length}`,
+      c.notasPsicologia && Object.keys(c.notasPsicologia).length ? "psicologia ✓" : "psicologia —",
+      nCom ? `comissão (${nCom})` : "comissão —"
+    ].join(" · ");
+    return `<div class="ciclo-card">
+      <div>
+        <div style="font-weight:700; color:#304E38; font-size:14px;">${escHtml(rotuloCiclo(c))}</div>
+        <div class="hint" style="margin:2px 0 0;">${escHtml(c.categoria || "sem categoria")} · ${escHtml(partes)} · assinado por ${escHtml(c.assinatura || "—")}${c.editadoEm ? " · editado em " + new Date(c.editadoEm).toLocaleDateString("pt-BR") : ""}</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 10px;" onclick="gerarDevolutiva('${c.id}')">Devolutiva</button>
+        ${meu ? `<button class="btn btn-outline" style="font-size:12px; padding:6px 10px;" onclick="editarCiclo('${c.id}')">Editar</button>
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 10px; color:#A32D2D; border-color:#A32D2D;" onclick="excluirCiclo('${c.id}')">Excluir</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("comparacaoWrap").style.display = "block";
+  document.getElementById("chipsCiclos").innerHTML = ciclos.map(c =>
+    `<button class="chip ${ciclosSelecionados.includes(c.id) ? "on" : ""}" onclick="alternarCiclo('${c.id}')">${escHtml(rotuloCiclo(c))}</button>`
+  ).join("");
+
+  const sel = document.getElementById("cicloOlhares");
+  const atual = sel.value;
+  sel.innerHTML = ciclos.slice().reverse().map(c => `<option value="${c.id}">${escHtml(rotuloCiclo(c))}</option>`).join("");
+  if (atual && ciclos.some(c => c.id === atual)) sel.value = atual;
+
+  renderComparacao();
+  renderOlhares();
+}
+
+window.alternarCiclo = function (id) {
+  if (ciclosSelecionados.includes(id)) ciclosSelecionados = ciclosSelecionados.filter(x => x !== id);
+  else {
+    if (ciclosSelecionados.length >= CORES_SERIES.length) { alert(`Dá para comparar até ${CORES_SERIES.length} ciclos de uma vez.`); return; }
+    ciclosSelecionados.push(id);
+  }
+  renderVisaoCiclos();
+};
+
+function renderComparacao() {
+  const sel = ciclos.filter(c => ciclosSelecionados.includes(c.id));
+  const radarEl = document.getElementById("radarCiclos");
+  const tabEl = document.getElementById("tabelaEvolucao");
+  const resumoEl = document.getElementById("resumoEvolucao");
+  if (sel.length === 0) {
+    radarEl.innerHTML = '<p class="hint">Selecione ao menos um ciclo acima.</p>';
+    document.getElementById("legendaCiclos").innerHTML = "";
+    tabEl.innerHTML = ""; resumoEl.textContent = "";
+    return;
+  }
+  const notas = sel.map(c => notasAtleta(c.respostasAtleta));
+  const series = sel.map((c, k) => {
+    const estilo = sel.length === 1 ? CORES_SERIES[1] : CORES_SERIES[k === sel.length - 1 ? 1 : (k === 0 ? 0 : Math.min(k + 1, CORES_SERIES.length - 1))];
+    return { nome: rotuloCiclo(c), cor: estilo.cor, dash: estilo.dash, valores: DIMENSOES.map(d => notas[k][d.id]) };
+  });
+  radarEl.innerHTML = radarSvg(DIMENSOES.map(d => d.curto), series, 5, { niveis: [1, 2, 3, 4, 5], aria: "Radar da autoavaliação nos ciclos selecionados" });
+  document.getElementById("legendaCiclos").innerHTML = legendaHtml(series);
+
+  let subiram = 0, cairam = 0, estaveis = 0;
+  const linhas = DIMENSOES.map(d => {
+    const vals = notas.map(n => n[d.id]);
+    const primeiro = vals[0], ultimo = vals[vals.length - 1];
+    const delta = sel.length > 1 && primeiro !== null && ultimo !== null ? ultimo - primeiro : null;
+    if (delta !== null) { if (delta >= 0.3) subiram++; else if (delta <= -0.3) cairam++; else estaveis++; }
+    return `<tr><td>${escHtml(d.nome)}</td>${vals.map((v, k) => `<td style="${k === vals.length - 1 ? "color:#304E38; font-weight:700;" : "color:#6B5A2A;"}">${fmt1(v)}</td>`).join("")}${sel.length > 1 ? `<td style="text-align:right;">${deltaHtml(delta)}</td>` : ""}</tr>`;
+  }).join("");
+  tabEl.innerHTML = `<table class="comp"><thead><tr><th>Dimensão</th>${sel.map(c => `<th>C${c.numero}</th>`).join("")}${sel.length > 1 ? '<th style="text-align:right;">Δ</th>' : ""}</tr></thead><tbody>${linhas}</tbody></table>`;
+  resumoEl.textContent = sel.length > 1
+    ? `Do ciclo ${sel[0].numero} ao ciclo ${sel[sel.length - 1].numero}: ${subiram} subiram · ${estaveis} estáveis · ${cairam} caíram (variação de 0,3 ou mais).`
+    : "Selecione mais de um ciclo para ver a evolução.";
+}
+
+window.renderOlhares = function () {
+  const id = document.getElementById("cicloOlhares").value;
+  const c = ciclos.find(x => x.id === id);
+  const el = document.getElementById("olhares");
+  const resumoEl = document.getElementById("resumoCiclo");
+  if (!c) { el.innerHTML = ""; resumoEl.innerHTML = ""; return; }
+  const a = notasAtleta(c.respostasAtleta);
+  const p = c.notasPsicologia || {};
+  const m = mediaComissao(c.comissao);
+  const fontes = [
+    { nome: "Atleta", cor: "#C0A258", notas: a },
+    { nome: "Psicologia", cor: "#304E38", notas: p },
+    { nome: "Comissão", cor: "#5B7A8C", notas: m }
+  ];
+  const linhas = DIMENSOES.map(d => {
+    const vals = fontes.map(f => f.notas[d.id]).map(v => (v === undefined || v === null || v === "") ? null : Number(v));
+    const validos = vals.filter(v => v !== null);
+    const div = validos.length >= 2 ? Math.max(...validos) - Math.min(...validos) : 0;
+    let nota = "";
+    const outros = [vals[1], vals[2]].filter(v => v !== null);
+    if (vals[0] !== null && outros.length) {
+      const mediaOutros = outros.reduce((x, y) => x + y, 0) / outros.length;
+      if (vals[0] - mediaOutros >= 1) nota = "atleta se vê melhor";
+      else if (mediaOutros - vals[0] >= 1) nota = "atleta se vê pior";
+    }
+    return { d, vals, div, nota };
+  }).sort((x, y) => y.div - x.div);
+
+  const temOutros = Object.keys(p).length || (c.comissao || []).length;
+  if (!temOutros) {
+    el.innerHTML = '<p class="hint">Este ciclo ainda não tem avaliação da psicologia nem da comissão. Edite o ciclo para lançar.</p>';
+  } else {
+    const blocos = linhas.map((l, k) => `
+      <div class="olhar-bloco" style="margin-top:12px; ${k >= 5 ? "display:none;" : ""}">
+        <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:600;"><span>${escHtml(l.d.nome)}</span><span class="hint" style="margin:0; font-weight:500;">${escHtml(l.nota)}</span></div>
+        ${fontes.map((f, i) => `<div class="olhar-linha"><span>${f.nome}${f.nome === "Comissão" && (c.comissao || []).length ? ` (${c.comissao.length})` : ""}</span><div class="barra"><div style="width:${l.vals[i] === null ? 0 : (l.vals[i] / 5 * 100).toFixed(0)}%; background:${f.cor};"></div></div><span style="text-align:right;">${fmt1(l.vals[i])}</span></div>`).join("")}
+      </div>`).join("");
+    el.innerHTML = `<p class="hint" style="margin:0;">Ordenado pela maior divergência entre os três olhares. Comissão = média dos membros avaliados.</p>${blocos}
+      <button class="btn btn-outline" style="font-size:12px; margin-top:12px;" onclick="this.parentElement.querySelectorAll('.olhar-bloco').forEach(b=>b.style.display='block'); this.remove();">Ver todas as dimensões</button>`;
+  }
+
+  const eventos = (c.eventos || []).map(e => `<div class="entry"><div class="meta">${escHtml(e.quando || "")}</div>${escHtml(e.texto)}</div>`).join("") || '<p class="hint">Nenhum evento registrado.</p>';
+  const metasAnt = (c.metasAnteriores || []).map(mm => `<div class="entry" style="display:flex; justify-content:space-between; gap:10px;"><span>${escHtml(mm.texto)}</span><strong style="color:${mm.status === "Atingida" ? "#2F6B3F" : mm.status === "Parcial" ? "#7A5E12" : mm.status === "Não atingida" ? "#A0461F" : "#8C8A80"}; white-space:nowrap;">${escHtml(mm.status || "sem status")}</strong></div>`).join("");
+  const metas = (c.metas || []).map(t => `<div class="entry">• ${escHtml(t)}</div>`).join("") || '<p class="hint">Nenhuma meta definida.</p>';
+  resumoEl.innerHTML = `
+    <label style="margin-top:0;">Eventos do período</label>${eventos}
+    ${metasAnt ? `<label>Metas do ciclo anterior</label>${metasAnt}` : ""}
+    <label>Metas para o próximo ciclo</label>${metas}
+    ${c.observacoes ? `<label>Observações</label><p style="font-size:13px; white-space:pre-wrap; margin:0;">${escHtml(c.observacoes)}</p>` : ""}`;
+};
+
+window.excluirCiclo = async function (id) {
+  const c = ciclos.find(x => x.id === id);
+  if (!c || c.autorUid !== usuarioAtual.uid) return;
+  if (!confirm(`Excluir o ${rotuloCiclo(c)}? Essa ação não pode ser desfeita.`)) return;
+  try { await deleteDoc(doc(db, "avaliacoes", id)); }
+  catch (err) { console.error(err); alert("Não foi possível excluir. Nada foi alterado."); return; }
+  await carregarCiclos();
+};
+
+// =====================================================================
+// CICLOS — formulário (novo / editar)
+// =====================================================================
+window.novoCiclo = function () {
+  const anterior = ciclos[ciclos.length - 1];
+  form = {
+    id: null,
+    numero: ciclos.length ? Math.max(...ciclos.map(c => c.numero || 0)) + 1 : 1,
+    data: hojeIso(),
+    categoria: atletaData.categoria || "",
+    assinatura: "",
+    forma: "Tablet (modo aplicação)",
+    respostasAtleta: {},
+    notasPsicologia: {},
+    comissao: [],
+    eventos: [],
+    observacoes: "",
+    metas: [],
+    metasAnteriores: anterior ? (anterior.metas || []).map(t => ({ texto: t, status: "" })) : []
+  };
+  abrirFormCiclo();
+};
+
+window.editarCiclo = function (id) {
+  const c = ciclos.find(x => x.id === id);
+  if (!c || c.autorUid !== usuarioAtual.uid) return;
+  form = JSON.parse(JSON.stringify({
+    id: c.id, numero: c.numero, data: c.data || "", categoria: c.categoria || "", assinatura: c.assinatura || "",
+    forma: c.forma || "", respostasAtleta: c.respostasAtleta || {}, notasPsicologia: c.notasPsicologia || {},
+    comissao: c.comissao || [], eventos: c.eventos || [], observacoes: c.observacoes || "",
+    metas: c.metas || [], metasAnteriores: c.metasAnteriores || []
+  }));
+  abrirFormCiclo();
+};
+
+function abrirFormCiclo() {
+  document.getElementById("ciclosVisao").style.display = "none";
+  document.getElementById("cicloForm").style.display = "block";
+  renderFormCiclo();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+window.fecharFormCiclo = function () {
+  if (!confirm("Sair sem salvar? O que foi preenchido nesta tela será perdido.")) return;
+  form = null;
+  document.getElementById("cicloForm").style.display = "none";
+  document.getElementById("ciclosVisao").style.display = "block";
+};
+
+function escalaHtml(grupo, chave, valor) {
+  return `<span class="escala" role="group" aria-label="Nota de 1 a 5">${[1, 2, 3, 4, 5].map(v =>
+    `<button type="button" class="${Number(valor) === v ? "on" : ""}" data-grupo="${grupo}" data-chave="${escAttr(chave)}" data-valor="${v}" aria-label="${v}" aria-pressed="${Number(valor) === v}">${v}</button>`
+  ).join("")}</span>`;
+}
+
+function renderFormCiclo() {
+  const f = form;
+  const el = document.getElementById("cicloForm");
+  const respondidos = contarRespostas(f.respostasAtleta);
+  el.innerHTML = `
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <h2 style="margin:0;">${f.id ? "Editar" : "Nova avaliação"} · Ciclo ${f.numero}</h2>
+      <button class="btn btn-outline" style="font-size:12px;" onclick="fecharFormCiclo()">Cancelar</button>
+    </div>
+
+    <div class="secao">
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <div style="flex:1 1 160px;"><label for="f_data">Data da avaliação</label><input type="date" id="f_data" value="${escAttr(f.data)}"></div>
+        <div style="flex:1 1 160px;"><label for="f_categoria">Categoria nesta avaliação</label><input type="text" id="f_categoria" value="${escAttr(f.categoria)}"></div>
+        <div style="flex:2 1 220px;"><label for="f_assinatura">Assinatura (nome do profissional)</label><input type="text" id="f_assinatura" placeholder="Seu nome completo" value="${escAttr(f.assinatura)}"></div>
+      </div>
+    </div>
+
+    <div class="secao">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;">1. Autoavaliação do atleta</h2>
+          <p class="hint" id="hintAtleta" style="margin:2px 0 0;">${respondidos} de ${ITENS.length} itens respondidos · 1 = discordo totalmente, 5 = concordo totalmente</p>
+        </div>
+        <button class="btn btn-gold" onclick="abrirModoAplicacao()">Abrir modo aplicação (tablet)</button>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:4px;">
+        <div style="flex:1 1 220px;"><label for="f_forma">Forma de aplicação</label>
+          <select id="f_forma">${["Tablet (modo aplicação)", "Entrevista", "Papel (lançado depois)"].map(o => `<option ${o === f.forma ? "selected" : ""}>${o}</option>`).join("")}</select>
+        </div>
+      </div>
+      <details style="margin-top:12px;" ${respondidos > 0 && respondidos < ITENS.length ? "open" : ""}>
+        <summary style="cursor:pointer; font-size:13px; color:#304E38; font-weight:600;">Ver ou lançar as respostas manualmente</summary>
+        <div style="margin-top:8px;">
+          ${ITENS.map((it, k) => `<div class="item-row"><span class="txt">${k + 1}. ${escHtml(it.texto)}${it.inv ? ' <span class="hint">(invertido)</span>' : ""}</span>${escalaHtml("atleta", it.id, f.respostasAtleta[it.id])}</div>`).join("")}
+        </div>
+      </details>
+    </div>
+
+    <div class="secao">
+      <h2 style="margin:0;">2. Avaliação da psicologia</h2>
+      <p class="hint" style="margin:2px 0 8px;">Sua avaliação do atleta em cada dimensão, a partir da observação e dos atendimentos. Opcional.</p>
+      ${DIMENSOES.map(d => `<div class="item-row"><span class="txt">${escHtml(d.nome)}</span>${escalaHtml("psicologia", d.id, f.notasPsicologia[d.id])}</div>`).join("")}
+    </div>
+
+    <div class="secao">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+        <div>
+          <h2 style="margin:0;">3. Avaliação da comissão técnica</h2>
+          <p class="hint" style="margin:2px 0 0;">Aplicada em conversa com cada membro e lançada aqui pela psicologia. Opcional.</p>
+        </div>
+        <button class="btn btn-outline" onclick="adicionarMembro()">+ Adicionar membro</button>
+      </div>
+      <div id="membrosComissao">
+        ${f.comissao.map((m, mi) => `
+          <div class="membro">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+              <div style="flex:1 1 180px;"><label style="margin-top:0;">Função</label>
+                <select data-membro="${mi}" data-campo="funcao">${FUNCOES_COMISSAO.map(o => `<option ${o === m.funcao ? "selected" : ""}>${o}</option>`).join("")}</select></div>
+              <div style="flex:2 1 220px;"><label style="margin-top:0;">Nome (opcional)</label>
+                <input type="text" data-membro="${mi}" data-campo="nome" value="${escAttr(m.nome)}"></div>
+              <button class="btn btn-outline" style="font-size:12px; color:#A32D2D; border-color:#A32D2D;" onclick="removerMembro(${mi})">Remover</button>
+            </div>
+            <div style="margin-top:8px;">
+              ${DIMENSOES.map(d => `<div class="item-row"><span class="txt">${escHtml(d.nome)}</span>${escalaHtml("comissao-" + mi, d.id, (m.notas || {})[d.id])}</div>`).join("")}
+            </div>
+          </div>`).join("")}
+      </div>
+    </div>
+
+    ${f.metasAnteriores.length ? `
+    <div class="secao">
+      <h2 style="margin:0 0 6px;">4. Metas do ciclo anterior</h2>
+      ${f.metasAnteriores.map((m, i) => `<div class="item-row"><span class="txt">${escHtml(m.texto)}</span>
+        <select data-meta-ant="${i}" style="width:auto;">${STATUS_META.map(s => `<option value="${s}" ${s === m.status ? "selected" : ""}>${s || "Selecione"}</option>`).join("")}</select></div>`).join("")}
+    </div>` : ""}
+
+    <div class="secao">
+      <h2 style="margin:0 0 6px;">${f.metasAnteriores.length ? "5" : "4"}. Eventos do período</h2>
+      <p class="hint" style="margin:0 0 6px;">Lesão, mudança de categoria, dispensa, questões familiares ou escolares: o que ajuda a explicar a evolução.</p>
+      <div class="lista-mini">${f.eventos.map((e, i) => `<div class="entry"><span><strong>${escHtml(e.quando)}</strong> ${escHtml(e.texto)}</span><button class="btn btn-outline" style="font-size:11px; padding:3px 8px;" onclick="removerEvento(${i})">remover</button></div>`).join("")}</div>
+      <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+        <input type="text" id="novoEventoQuando" placeholder="Quando (ex.: ago/2026)" style="flex:1 1 140px;">
+        <input type="text" id="novoEventoTexto" placeholder="O que aconteceu" style="flex:3 1 260px;">
+        <button class="btn btn-outline" onclick="adicionarEvento()">+ adicionar</button>
+      </div>
+    </div>
+
+    <div class="secao">
+      <h2 style="margin:0 0 6px;">${f.metasAnteriores.length ? "6" : "5"}. Observações e metas</h2>
+      <label for="f_obs" style="margin-top:0;">Observações</label>
+      <textarea id="f_obs">${escHtml(f.observacoes)}</textarea>
+      <label>Metas para o próximo ciclo</label>
+      <div class="lista-mini">${f.metas.map((t, i) => `<div class="entry"><span>• ${escHtml(t)}</span><button class="btn btn-outline" style="font-size:11px; padding:3px 8px;" onclick="removerMeta(${i})">remover</button></div>`).join("")}</div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input type="text" id="novaMeta" placeholder="Ex.: rotina pós-erro com palavra-gatilho" style="flex:1;">
+        <button class="btn btn-outline" onclick="adicionarMeta()">+ adicionar</button>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <button class="btn btn-gold" onclick="salvarCiclo()">${f.id ? "Salvar alterações" : "Salvar avaliação"}</button>
+      <p id="f_erro" class="error-msg" style="display:none;"></p>
+    </div>
+  </div>`;
+
+  el.querySelectorAll(".escala button").forEach(b => b.addEventListener("click", () => {
+    lerCamposForm();
+    const { grupo, chave, valor } = b.dataset;
+    const v = Number(valor);
+    if (grupo === "atleta") alternarValor(form.respostasAtleta, chave, v);
+    else if (grupo === "psicologia") alternarValor(form.notasPsicologia, chave, v);
+    else if (grupo.startsWith("comissao-")) {
+      const m = form.comissao[Number(grupo.split("-")[1])];
+      m.notas = m.notas || {};
+      alternarValor(m.notas, chave, v);
+    }
+    atualizarEscala(b.parentElement, b);
+    if (grupo === "atleta") {
+      const hint = document.getElementById("hintAtleta");
+      if (hint) hint.textContent = `${contarRespostas(form.respostasAtleta)} de ${ITENS.length} itens respondidos · 1 = discordo totalmente, 5 = concordo totalmente`;
+    }
+  }));
+}
+
+function alternarValor(obj, chave, v) {
+  if (Number(obj[chave]) === v) delete obj[chave]; else obj[chave] = v;
+}
+
+function atualizarEscala(grupoEl, clicado) {
+  const ligado = !clicado.classList.contains("on");
+  grupoEl.querySelectorAll("button").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+  if (ligado) { clicado.classList.add("on"); clicado.setAttribute("aria-pressed", "true"); }
+}
+
+// guarda no estado o que foi digitado antes de qualquer re-render
+function lerCamposForm() {
+  if (!form) return;
+  const v = id => { const x = document.getElementById(id); return x ? x.value : undefined; };
+  if (v("f_data") !== undefined) form.data = v("f_data");
+  if (v("f_categoria") !== undefined) form.categoria = v("f_categoria").trim();
+  if (v("f_assinatura") !== undefined) form.assinatura = v("f_assinatura").trim();
+  if (v("f_forma") !== undefined) form.forma = v("f_forma");
+  if (v("f_obs") !== undefined) form.observacoes = v("f_obs");
+  document.querySelectorAll("#cicloForm [data-membro]").forEach(x => {
+    const m = form.comissao[Number(x.dataset.membro)];
+    if (m) m[x.dataset.campo] = x.value;
+  });
+  document.querySelectorAll("#cicloForm [data-meta-ant]").forEach(x => {
+    const m = form.metasAnteriores[Number(x.dataset.metaAnt)];
+    if (m) m.status = x.value;
+  });
+}
+
+window.adicionarMembro = function () { lerCamposForm(); form.comissao.push({ funcao: "Treinador", nome: "", notas: {} }); renderFormCiclo(); };
+window.removerMembro = function (i) { lerCamposForm(); if (!confirm("Remover este membro e as notas dele?")) return; form.comissao.splice(i, 1); renderFormCiclo(); };
+window.adicionarEvento = function () {
+  lerCamposForm();
+  const quando = document.getElementById("novoEventoQuando").value.trim();
+  const texto = document.getElementById("novoEventoTexto").value.trim();
+  if (!texto) return;
+  form.eventos.push({ quando, texto });
+  renderFormCiclo();
+};
+window.removerEvento = function (i) { lerCamposForm(); form.eventos.splice(i, 1); renderFormCiclo(); };
+window.adicionarMeta = function () {
+  lerCamposForm();
+  const t = document.getElementById("novaMeta").value.trim();
+  if (!t) return;
+  form.metas.push(t);
+  renderFormCiclo();
+};
+window.removerMeta = function (i) { lerCamposForm(); form.metas.splice(i, 1); renderFormCiclo(); };
+
+window.salvarCiclo = async function () {
+  lerCamposForm();
+  const erroEl = document.getElementById("f_erro");
+  erroEl.style.display = "none";
+  const erro = msg => { erroEl.textContent = msg; erroEl.style.display = "block"; };
+  if (!form.assinatura) return erro("Preencha a assinatura antes de salvar.");
+  if (!form.data) return erro("Preencha a data da avaliação.");
+  const algumaCoisa = contarRespostas(form.respostasAtleta) || Object.keys(form.notasPsicologia).length || form.comissao.length;
+  if (!algumaCoisa) return erro("Lance pelo menos a autoavaliação do atleta, a avaliação da psicologia ou a da comissão.");
+  const faltando = ITENS.length - contarRespostas(form.respostasAtleta);
+  if (faltando > 0 && faltando < ITENS.length && !confirm(`A autoavaliação do atleta está com ${faltando} item(ns) sem resposta. Salvar assim mesmo?`)) return;
+
+  const dados = {
+    numero: form.numero,
+    data: form.data,
+    categoria: form.categoria,
+    forma: form.forma,
+    respostasAtleta: form.respostasAtleta,
+    notasPsicologia: form.notasPsicologia,
+    comissao: form.comissao.map(m => ({ funcao: m.funcao || "", nome: (m.nome || "").trim(), notas: m.notas || {} })),
+    eventos: form.eventos,
+    observacoes: (form.observacoes || "").trim(),
+    metas: form.metas,
+    metasAnteriores: form.metasAnteriores,
+    assinatura: form.assinatura
+  };
+  try {
+    if (form.id) {
+      await updateDoc(doc(db, "avaliacoes", form.id), { ...dados, editadoEm: new Date().toISOString() });
+    } else {
+      await addDoc(collection(db, "avaliacoes"), {
+        ...dados, atletaId, autorUid: usuarioAtual.uid, autorEmail: usuarioAtual.email, criadoEm: serverTimestamp()
+      });
+    }
+  } catch (err) {
+    console.error(err);
+    return erro("Não foi possível salvar. Confira se as regras do Firestore foram atualizadas. O que você preencheu continua nesta tela.");
+  }
+  form = null;
+  document.getElementById("cicloForm").style.display = "none";
+  document.getElementById("ciclosVisao").style.display = "block";
+  await carregarCiclos();
+};
+
+// =====================================================================
+// MODO APLICAÇÃO (atleta responde no tablet)
+// =====================================================================
+let passoAplicacao = 0;
+
+window.abrirModoAplicacao = function () {
+  lerCamposForm();
+  const primeiroVazio = ORDEM_APLICACAO.findIndex(it => form.respostasAtleta[it.id] === undefined);
+  passoAplicacao = primeiroVazio >= 0 ? primeiroVazio : 0;
+  const el = document.getElementById("modoAplicacao");
+  el.style.display = "flex";
+  document.body.style.overflow = "hidden";
+  renderModoAplicacao();
+};
+
+function renderModoAplicacao() {
+  const el = document.getElementById("modoAplicacao");
+  const total = ORDEM_APLICACAO.length;
+  if (passoAplicacao >= total) {
+    el.innerHTML = `
+      <div class="topo"><span style="font-size:12px; letter-spacing:.04em; opacity:.85;">AUTOAVALIAÇÃO · CICLO ${form.numero}</span><h2>Obrigado!</h2></div>
+      <div class="corpo"><div class="pergunta" style="text-align:center;">
+        <p>Você respondeu ${contarRespostas(form.respostasAtleta)} de ${total} perguntas.</p>
+        <p style="font-size:16px; color:#6B6A63;">Agora devolva o tablet para a psicologia.</p>
+      </div></div>
+      <div class="rodape">
+        <button class="btn btn-outline" onclick="passoAnterior()">Revisar respostas</button>
+        <button class="btn btn-primary" onclick="fecharModoAplicacao()">Concluir</button>
+      </div>`;
+    return;
+  }
+  const it = ORDEM_APLICACAO[passoAplicacao];
+  const valor = form.respostasAtleta[it.id];
+  const pct = Math.round(passoAplicacao / total * 100);
+  el.innerHTML = `
+    <div class="topo">
+      <span style="font-size:12px; letter-spacing:.04em; opacity:.85;">AUTOAVALIAÇÃO · CICLO ${form.numero}</span>
+      <h2>Como você se vê como atleta hoje?</h2>
+      <span style="font-size:14px; opacity:.9;">Não existe resposta certa. Pense nos últimos meses.</span>
+      <div style="display:flex; align-items:center; gap:10px;"><div class="progresso" style="flex:1;"><div style="width:${pct}%;"></div></div><span style="font-size:13px; font-weight:600; margin-top:12px;">${passoAplicacao + 1} de ${total}</span></div>
+    </div>
+    <div class="corpo">
+      <div class="pergunta">
+        <p>${escHtml(it.texto)}</p>
+        <div class="opcoes" role="group" aria-label="Escolha de 1 a 5">
+          ${[1, 2, 3, 4, 5].map(v => `<button type="button" class="${Number(valor) === v ? "on" : ""}" aria-pressed="${Number(valor) === v}" onclick="responderAplicacao(${v})">${v}</button>`).join("")}
+        </div>
+        <div class="rotulos"><span>Discordo totalmente</span><span>Concordo totalmente</span></div>
+      </div>
+    </div>
+    <div class="rodape">
+      <button class="btn btn-outline" onclick="passoAnterior()" ${passoAplicacao === 0 ? "disabled style='opacity:.4;'" : ""}>Voltar</button>
+      <button class="btn btn-primary" onclick="passoProximo()">${valor === undefined ? "Pular" : "Próxima"}</button>
+    </div>
+    <p style="text-align:center; margin:0 0 20px;"><a href="#" style="font-size:12px; color:#8C8A80;" onclick="sairModoAplicacao(); return false;">Sair do modo aplicação (psicologia)</a></p>`;
+}
+
+window.responderAplicacao = function (v) {
+  form.respostasAtleta[ORDEM_APLICACAO[passoAplicacao].id] = v;
+  passoAplicacao++;
+  renderModoAplicacao();
+};
+window.passoAnterior = function () { passoAplicacao = Math.max(0, passoAplicacao - 1); renderModoAplicacao(); };
+window.passoProximo = function () { passoAplicacao++; renderModoAplicacao(); };
+window.sairModoAplicacao = function () {
+  if (!confirm("Sair do modo aplicação? As respostas já dadas ficam guardadas no formulário.")) return;
+  fecharModoAplicacao();
+};
+window.fecharModoAplicacao = function () {
+  document.getElementById("modoAplicacao").style.display = "none";
+  document.body.style.overflow = "";
+  renderFormCiclo();
+};
+
+// =====================================================================
+// DEVOLUTIVA (PDF para o atleta, só com a autoavaliação e as metas)
+// =====================================================================
+window.gerarDevolutiva = function (id) {
+  const idx = ciclos.findIndex(c => c.id === id);
+  const c = ciclos[idx];
+  const ant = idx > 0 ? ciclos[idx - 1] : null;
+  const atual = notasAtleta(c.respostasAtleta);
+  const anterior = ant ? notasAtleta(ant.respostasAtleta) : null;
+  const series = [];
+  if (anterior) series.push({ nome: rotuloCiclo(ant), cor: CORES_SERIES[0].cor, dash: CORES_SERIES[0].dash, valores: DIMENSOES.map(d => anterior[d.id]) });
+  series.push({ nome: rotuloCiclo(c), cor: CORES_SERIES[1].cor, dash: "", valores: DIMENSOES.map(d => atual[d.id]) });
+
+  const evoluiu = anterior ? DIMENSOES.filter(d => atual[d.id] !== null && anterior[d.id] !== null && atual[d.id] - anterior[d.id] >= 0.3) : [];
+  const fortes = DIMENSOES.filter(d => atual[d.id] !== null).sort((a, b) => atual[b.id] - atual[a.id]).slice(0, 3);
+  const html = `
+    <html><head><meta charset="UTF-8"><title>Devolutiva · ${escHtml(atletaData.nome)}</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 32px; color: #222; max-width: 760px; margin: 0 auto; }
+      h1 { color: #304E38; font-size: 22px; margin-bottom: 4px; }
+      h2 { color: #304E38; font-size: 15px; margin-top: 22px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+      p, li { font-size: 13px; line-height: 1.5; }
+      .leg { display:flex; gap:16px; justify-content:center; font-size:12px; }
+      .leg span { display:inline-flex; align-items:center; gap:6px; }
+    </style></head>
+    <body>
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:8px;"><img src="${new URL("escudo.png", window.location.href).href}" alt="Escudo do Cuiabá Esporte Clube" style="height:64px;"><div><div style="font-size:12px; color:#666;">Cuiabá Esporte Clube · Psicologia do Esporte</div><h1 style="margin:2px 0 0;">Sua devolutiva · ${escHtml(rotuloCiclo(c))}</h1></div></div>
+      <p><strong>${escHtml(atletaData.nome)}</strong>${c.categoria ? " · " + escHtml(c.categoria) : ""}</p>
+      <p>Este é o retrato de como você se vê como atleta neste momento. Ele não é uma nota nem uma comparação com ninguém: serve para acompanhar a sua própria evolução.</p>
+      <h2>Como você se vê hoje</h2>
+      <div style="display:flex; justify-content:center;">${radarSvg(DIMENSOES.map(d => d.curto), series, 5, { niveis: [1, 2, 3, 4, 5], aria: "Radar da autoavaliação" })}</div>
+      <div class="leg">${legendaHtml(series)}</div>
+      ${anterior ? `<h2>O que evoluiu desde a última avaliação</h2>
+        ${evoluiu.length ? `<ul>${evoluiu.map(d => `<li>${escHtml(d.nome)}</li>`).join("")}</ul>` : "<p>Neste período, seus resultados ficaram parecidos com os da última avaliação. Vamos conversar sobre isso.</p>"}` : ""}
+      <h2>Seus pontos fortes</h2>
+      <ul>${fortes.map(d => `<li>${escHtml(d.nome)}</li>`).join("") || "<li>—</li>"}</ul>
+      <h2>O que vamos trabalhar até a próxima avaliação</h2>
+      <ul>${(c.metas || []).map(t => `<li>${escHtml(t)}</li>`).join("") || "<li>Vamos definir juntos.</li>"}</ul>
+      <p style="margin-top:28px; color:#666;">Psicologia do Esporte · ${escHtml(c.assinatura || "")}</p>
+    </body></html>`;
+  const w = window.open("", "_blank");
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => w.print(), 300);
+};
+
+// =====================================================================
+// ACSI-28
+// =====================================================================
+async function carregarAcsi() {
+  try {
+    const snap = await getDocs(query(collection(db, "acsi_aplicacoes"), where("atletaId", "==", atletaId)));
+    aplicacoesAcsi = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    console.error(err);
+    document.getElementById("listaAcsi").innerHTML = '<p class="error-msg">Não foi possível carregar o ACSI-28. Confira se as regras do Firestore foram atualizadas.</p>';
+    return;
+  }
+  aplicacoesAcsi.sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
+  acsiSelecionados = aplicacoesAcsi.slice(-2).map(a => a.id);
+  renderVisaoAcsi();
+}
+
+function rotuloAcsi(a) {
+  const n = aplicacoesAcsi.findIndex(x => x.id === a.id) + 1;
+  return `${n}ª aplicação · ${a.data ? formatarData(a.data) : "sem data"}`;
+}
+
+function renderVisaoAcsi() {
+  const lista = document.getElementById("listaAcsi");
+  if (aplicacoesAcsi.length === 0) {
+    lista.innerHTML = '<p class="hint">Nenhuma aplicação registrada ainda.</p>';
+    document.getElementById("acsiComparacaoWrap").style.display = "none";
+    return;
+  }
+  lista.innerHTML = aplicacoesAcsi.slice().reverse().map(a => {
+    const meu = a.autorUid === usuarioAtual.uid;
+    const ciclo = ciclos.find(c => c.id === a.cicloId);
+    return `<div class="ciclo-card">
+      <div>
+        <div style="font-weight:700; color:#304E38; font-size:14px;">${escHtml(rotuloAcsi(a))}</div>
+        <div class="hint" style="margin:2px 0 0;">${ciclo ? "Vinculada ao " + escHtml(rotuloCiclo(ciclo)) : "Sem vínculo com ciclo"} · ${escHtml(a.categoria || "sem categoria")} · ${a.modo === "escores" ? "escores lançados" : "28 respostas"} · assinada por ${escHtml(a.assinatura || "—")}</div>
+      </div>
+      ${meu ? `<div style="display:flex; gap:6px;">
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 10px;" onclick="editarAplicacaoAcsi('${a.id}')">Editar</button>
+        <button class="btn btn-outline" style="font-size:12px; padding:6px 10px; color:#A32D2D; border-color:#A32D2D;" onclick="excluirAplicacaoAcsi('${a.id}')">Excluir</button>
+      </div>` : ""}
+    </div>`;
+  }).join("");
+
+  document.getElementById("acsiComparacaoWrap").style.display = "block";
+  document.getElementById("chipsAcsi").innerHTML = aplicacoesAcsi.map(a =>
+    `<button class="chip ${acsiSelecionados.includes(a.id) ? "on" : ""}" onclick="alternarAcsi('${a.id}')">${escHtml(rotuloAcsi(a))}</button>`
+  ).join("");
+  renderComparacaoAcsi();
+}
+
+window.alternarAcsi = function (id) {
+  if (acsiSelecionados.includes(id)) acsiSelecionados = acsiSelecionados.filter(x => x !== id);
+  else {
+    if (acsiSelecionados.length >= CORES_SERIES.length) { alert(`Dá para comparar até ${CORES_SERIES.length} aplicações de uma vez.`); return; }
+    acsiSelecionados.push(id);
+  }
+  renderVisaoAcsi();
+};
+
+function renderComparacaoAcsi() {
+  const sel = aplicacoesAcsi.filter(a => acsiSelecionados.includes(a.id));
+  const radarEl = document.getElementById("radarAcsi");
+  const tabEl = document.getElementById("tabelaAcsi");
+  if (sel.length === 0) {
+    radarEl.innerHTML = '<p class="hint">Selecione ao menos uma aplicação acima.</p>';
+    document.getElementById("legendaAcsi").innerHTML = ""; tabEl.innerHTML = "";
+    return;
+  }
+  const esc = sel.map(acsiEscores);
+  const series = sel.map((a, k) => {
+    const estilo = sel.length === 1 ? CORES_SERIES[1] : CORES_SERIES[k === sel.length - 1 ? 1 : (k === 0 ? 0 : Math.min(k + 1, CORES_SERIES.length - 1))];
+    return { nome: rotuloAcsi(a), cor: estilo.cor, dash: estilo.dash, valores: esc[k] };
+  });
+  radarEl.innerHTML = radarSvg(ACSI_SUBS.map(s => s.curto), series, 12, { niveis: [3, 6, 9, 12], linhaRef: 9, aria: "Radar das subescalas do ACSI-28" });
+  document.getElementById("legendaAcsi").innerHTML = legendaHtml(series) + `<span><svg width="24" height="6" aria-hidden="true"><line x1="0" y1="3" x2="24" y2="3" stroke="#8CA591" stroke-width="2" stroke-dasharray="2 3"></line></svg>linha de 75% (Alto)</span>`;
+
+  const celula = v => v === null ? "<td>—</td><td></td>" : `<td>${v}/12 · ${Math.round(v / 12 * 100)}%</td><td>${classificar(v / 12 * 100)}</td>`;
+  const linhas = ACSI_SUBS.map((s, i) => {
+    const vals = esc.map(e => e[i]);
+    const d = sel.length > 1 && vals[0] !== null && vals[vals.length - 1] !== null ? vals[vals.length - 1] - vals[0] : null;
+    return `<tr><td>${escHtml(s.nome)}</td>${vals.map(celula).join("")}${sel.length > 1 ? `<td style="text-align:right;">${deltaHtml(d, 1, 0)}</td>` : ""}</tr>`;
+  }).join("");
+  const totais = esc.map(e => e.some(v => v === null) ? null : e.reduce((x, y) => x + y, 0));
+  const dTot = sel.length > 1 && totais[0] !== null && totais[totais.length - 1] !== null ? totais[totais.length - 1] - totais[0] : null;
+  const linhaTotal = `<tr style="font-weight:700;"><td>Total geral</td>${totais.map(t => t === null ? "<td>—</td><td></td>" : `<td>${t}/84 · ${Math.round(t / 84 * 100)}%</td><td>${classificar(t / 84 * 100)}</td>`).join("")}${sel.length > 1 ? `<td style="text-align:right;">${deltaHtml(dTot, 1, 0)}</td>` : ""}</tr>`;
+  tabEl.innerHTML = `<table class="comp" style="min-width:${320 + sel.length * 160}px;"><thead><tr><th>Subescala</th>${sel.map(a => `<th colspan="2">${escHtml(rotuloAcsi(a).replace(" aplicação", ""))}</th>`).join("")}${sel.length > 1 ? '<th style="text-align:right;">Δ</th>' : ""}</tr></thead><tbody>${linhas}${linhaTotal}</tbody></table>`;
+}
+
+window.novaAplicacaoAcsi = function () {
+  formAcsi = { id: null, data: hojeIso(), cicloId: "", categoria: atletaData.categoria || "", modo: "respostas", respostas: new Array(28).fill(null), escores: new Array(7).fill(null), assinatura: "" };
+  abrirFormAcsi();
+};
+
+window.editarAplicacaoAcsi = function (id) {
+  const a = aplicacoesAcsi.find(x => x.id === id);
+  if (!a || a.autorUid !== usuarioAtual.uid) return;
+  formAcsi = JSON.parse(JSON.stringify({
+    id: a.id, data: a.data || "", cicloId: a.cicloId || "", categoria: a.categoria || "", modo: a.modo || "respostas",
+    respostas: a.respostas || new Array(28).fill(null), escores: a.escores || new Array(7).fill(null), assinatura: a.assinatura || ""
+  }));
+  abrirFormAcsi();
+};
+
+window.excluirAplicacaoAcsi = async function (id) {
+  const a = aplicacoesAcsi.find(x => x.id === id);
+  if (!a || a.autorUid !== usuarioAtual.uid) return;
+  if (!confirm(`Excluir a ${rotuloAcsi(a)}? Essa ação não pode ser desfeita.`)) return;
+  try { await deleteDoc(doc(db, "acsi_aplicacoes", id)); }
+  catch (err) { console.error(err); alert("Não foi possível excluir. Nada foi alterado."); return; }
+  await carregarAcsi();
+};
+
+function abrirFormAcsi() {
+  document.getElementById("acsiVisao").style.display = "none";
+  document.getElementById("acsiForm").style.display = "block";
+  renderFormAcsi();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+window.fecharFormAcsi = function () {
+  if (!confirm("Sair sem salvar? O que foi preenchido nesta tela será perdido.")) return;
+  formAcsi = null;
+  document.getElementById("acsiForm").style.display = "none";
+  document.getElementById("acsiVisao").style.display = "block";
+};
+
+function lerCamposAcsi() {
+  if (!formAcsi) return;
+  const v = id => { const x = document.getElementById(id); return x ? x.value : undefined; };
+  if (v("a_data") !== undefined) formAcsi.data = v("a_data");
+  if (v("a_ciclo") !== undefined) formAcsi.cicloId = v("a_ciclo");
+  if (v("a_categoria") !== undefined) formAcsi.categoria = v("a_categoria").trim();
+  if (v("a_assinatura") !== undefined) formAcsi.assinatura = v("a_assinatura").trim();
+  document.querySelectorAll("#acsiForm [data-escore]").forEach(x => {
+    const n = x.value === "" ? null : Math.max(0, Math.min(12, Math.round(Number(x.value))));
+    formAcsi.escores[Number(x.dataset.escore)] = isNaN(n) ? null : n;
+  });
+}
+
+function renderFormAcsi() {
+  const f = formAcsi;
+  const el = document.getElementById("acsiForm");
+  const respondidos = f.respostas.filter(v => v !== null && v !== undefined).length;
+  el.innerHTML = `
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+      <h2 style="margin:0;">${f.id ? "Editar aplicação" : "Registrar aplicação"} · ACSI-28</h2>
+      <button class="btn btn-outline" style="font-size:12px;" onclick="fecharFormAcsi()">Cancelar</button>
+    </div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <div style="flex:1 1 150px;"><label for="a_data">Data da aplicação</label><input type="date" id="a_data" value="${escAttr(f.data)}"></div>
+      <div style="flex:1 1 200px;"><label for="a_ciclo">Vincular a um ciclo (opcional)</label>
+        <select id="a_ciclo"><option value="">Sem vínculo</option>${ciclos.slice().reverse().map(c => `<option value="${c.id}" ${c.id === f.cicloId ? "selected" : ""}>${escHtml(rotuloCiclo(c))}</option>`).join("")}</select></div>
+      <div style="flex:1 1 140px;"><label for="a_categoria">Categoria</label><input type="text" id="a_categoria" value="${escAttr(f.categoria)}"></div>
+    </div>
+
+    <label>Como lançar</label>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="chip ${f.modo === "respostas" ? "on" : ""}" onclick="trocarModoAcsi('respostas')">Digitar as 28 respostas</button>
+      <button class="chip ${f.modo === "escores" ? "on" : ""}" onclick="trocarModoAcsi('escores')">Digitar os escores das 7 subescalas</button>
+    </div>
+
+    ${f.modo === "respostas" ? `
+      <p class="hint" id="hintAcsi">${respondidos} de 28 respondidos · 0 = quase nunca, 1 = às vezes, 2 = frequentemente, 3 = quase sempre. Os itens invertidos são corrigidos automaticamente.</p>
+      ${ACSI_ITENS.map((t, i) => `<div class="item-row"><span class="txt">${i + 1}. ${escHtml(t)}</span><span class="escala" role="group" aria-label="Resposta de 0 a 3">${[0, 1, 2, 3].map(v =>
+        `<button type="button" class="${f.respostas[i] === v ? "on" : ""}" aria-pressed="${f.respostas[i] === v}" data-acsi-item="${i}" data-valor="${v}">${v}</button>`).join("")}</span></div>`).join("")}
+    ` : `
+      <p class="hint">Some os 4 itens de cada subescala (0 a 12), já com os itens invertidos corrigidos.</p>
+      ${ACSI_SUBS.map((s, i) => `<div class="item-row"><span class="txt">${escHtml(s.nome)} <span class="hint">(itens ${s.itens.join(", ")})</span></span><input type="number" min="0" max="12" step="1" data-escore="${i}" value="${f.escores[i] === null || f.escores[i] === undefined ? "" : f.escores[i]}" style="width:90px;" aria-label="Escore de ${escAttr(s.nome)}"></div>`).join("")}
+    `}
+
+    <label for="a_assinatura">Assinatura (nome do profissional)</label>
+    <input type="text" id="a_assinatura" placeholder="Seu nome completo" value="${escAttr(f.assinatura)}">
+    <div style="margin-top:16px;">
+      <button class="btn btn-gold" onclick="salvarAplicacaoAcsi()">Salvar e calcular</button>
+      <p id="a_erro" class="error-msg" style="display:none;"></p>
+    </div>
+  </div>`;
+
+  el.querySelectorAll("[data-acsi-item]").forEach(b => b.addEventListener("click", () => {
+    const i = Number(b.dataset.acsiItem), v = Number(b.dataset.valor);
+    formAcsi.respostas[i] = formAcsi.respostas[i] === v ? null : v;
+    b.parentElement.querySelectorAll("button").forEach(x => { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+    if (formAcsi.respostas[i] !== null) { b.classList.add("on"); b.setAttribute("aria-pressed", "true"); }
+    const hint = document.getElementById("hintAcsi");
+    if (hint) hint.textContent = `${formAcsi.respostas.filter(x => x !== null && x !== undefined).length} de 28 respondidos · 0 = quase nunca, 1 = às vezes, 2 = frequentemente, 3 = quase sempre. Os itens invertidos são corrigidos automaticamente.`;
+  }));
+}
+
+window.trocarModoAcsi = function (modo) { lerCamposAcsi(); formAcsi.modo = modo; renderFormAcsi(); };
+
+window.salvarAplicacaoAcsi = async function () {
+  lerCamposAcsi();
+  const erroEl = document.getElementById("a_erro");
+  erroEl.style.display = "none";
+  const erro = msg => { erroEl.textContent = msg; erroEl.style.display = "block"; };
+  const f = formAcsi;
+  if (!f.assinatura) return erro("Preencha a assinatura antes de salvar.");
+  if (!f.data) return erro("Preencha a data da aplicação.");
+  if (f.modo === "respostas") {
+    const faltam = f.respostas.map((v, i) => v === null || v === undefined ? i + 1 : null).filter(Boolean);
+    if (faltam.length) return erro(`Faltam respostas nos itens: ${faltam.join(", ")}.`);
+  } else if (f.escores.some(v => v === null || v === undefined)) {
+    return erro("Preencha o escore das 7 subescalas.");
+  }
+  const dados = {
+    data: f.data, cicloId: f.cicloId || "", categoria: f.categoria, modo: f.modo,
+    respostas: f.modo === "respostas" ? f.respostas : null,
+    escores: acsiEscores({ modo: f.modo, respostas: f.respostas, escores: f.escores }),
+    assinatura: f.assinatura
+  };
+  try {
+    if (f.id) await updateDoc(doc(db, "acsi_aplicacoes", f.id), { ...dados, editadoEm: new Date().toISOString() });
+    else await addDoc(collection(db, "acsi_aplicacoes"), { ...dados, atletaId, autorUid: usuarioAtual.uid, autorEmail: usuarioAtual.email, criadoEm: serverTimestamp() });
+  } catch (err) {
+    console.error(err);
+    return erro("Não foi possível salvar. Confira se as regras do Firestore foram atualizadas. O que você preencheu continua nesta tela.");
+  }
+  formAcsi = null;
+  document.getElementById("acsiForm").style.display = "none";
+  document.getElementById("acsiVisao").style.display = "block";
+  await carregarAcsi();
+};
+
+// ---- utilidades ----
+function formatarData(iso) {
+  const [y, m, d] = String(iso).split("-");
+  return `${d}/${m}/${y}`;
+}
+function escHtml(str) {
+  if (str === undefined || str === null) return "";
+  return String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function escAttr(str) { return escHtml(str); }
+</script>
+
+</body>
+</html>

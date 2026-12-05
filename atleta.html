@@ -9,7 +9,7 @@
 <body>
 
 <div class="topbar no-print">
-  <span class="brand">Prontuário · Cuiabá EC</span>
+  <span class="brand"><img src="escudo.png" alt="Escudo do Cuiabá Esporte Clube" class="brand-escudo">Prontuário · Cuiabá EC</span>
   <div>
     <button onclick="window.location.href='atletas.html'" style="margin-right:8px;">Atletas</button>
     <button onclick="window.location.href='atendimentos.html'" style="margin-right:8px;">Atendimentos</button>
@@ -53,6 +53,7 @@
   <div class="card">
     <div class="subtab-bar" id="tabbarPrincipal">
       <button class="subtab-btn active" id="tabAnamnese" onclick="selecionarPrincipal('anamnese')">Anamnese</button>
+      <button class="subtab-btn" id="tabAvaliacao" onclick="window.location.href='avaliacao.html?id=' + encodeURIComponent(new URLSearchParams(window.location.search).get('id'))">Avaliação periódica</button>
     </div>
 
     <div id="painelAnamnese">
@@ -385,7 +386,7 @@ window.gerarRelatorioParte1 = function () {
       ul { font-size: 13px; }
     </style></head>
     <body>
-      <h1>Anamnese — Dados gerais</h1>
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:8px;"><img src="${new URL("escudo.png", window.location.href).href}" alt="Escudo do Cuiabá Esporte Clube" style="height:64px;"><div><div style="font-size:12px; color:#666;">Cuiabá Esporte Clube · Psicologia do Esporte</div><h1 style="margin:2px 0 0;">Anamnese — Dados gerais</h1></div></div>
       <p><strong>Atleta:</strong> ${escHtml(atletaData.nome)} — ${escHtml(atletaData.categoria || atletaData.ano || "")}</p>
       <p><strong>Data da anamnese:</strong> ${p1.dataAnamnese ? formatarData(p1.dataAnamnese) : "—"}</p>
       <h2>Identificação</h2>

@@ -10,16 +10,27 @@ body {
 .topbar {
   background: #304E38;
   color: #F8F4EC;
-  padding: 16px 24px;
+  padding: 10px clamp(16px, 3vw, 40px);
   display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
   justify-content: space-between;
   align-items: center;
+  border-bottom: 4px solid #F2D600;
 }
+
+.topbar > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.topbar > div button { margin-right: 0 !important; }
 
 .topbar .brand {
   font-weight: 600;
   font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
 }
+
+.brand-escudo { height: 54px; width: auto; display: block; background: #F8F4EC; padding: 4px 6px; border-radius: 10px; }
 
 .topbar button {
   background: transparent;
@@ -32,9 +43,9 @@ body {
 }
 
 .container {
-  max-width: 720px;
+  width: 100%;
   margin: 0 auto;
-  padding: 24px 16px 64px;
+  padding: 24px clamp(16px, 3vw, 40px) 64px;
 }
 
 .card {
