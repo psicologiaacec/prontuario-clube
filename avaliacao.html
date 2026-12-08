@@ -119,6 +119,7 @@
               <option value="3">3 meses</option>
               <option value="6">6 meses</option>
             </select>
+            <button class="btn btn-outline" onclick="copiarLinkComissao()" title="Gera um link de uso único, válido por 7 dias">Copiar link para a comissão</button>
             <button class="btn btn-primary" onclick="novoCiclo()">+ Nova avaliação</button>
           </div>
         </div>
@@ -212,7 +213,7 @@
 import { firebaseConfig } from "./firebase-config.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -333,6 +334,7 @@ let ciclosSelecionados = [];
 let acsiSelecionados = [];
 let form = null;          // estado do formulário de ciclo em edição
 let formAcsi = null;
+let respostasLink = [];   // respostas da comissão recebidas pelo link, ainda não incluídas em um ciclo
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) { window.location.href = "index.html"; return; }
@@ -685,6 +687,58 @@ window.excluirCiclo = async function (id) {
 // =====================================================================
 // CICLOS — formulário (novo / editar)
 // =====================================================================
+// =====================================================================
+// LINK PARA A COMISSÃO (uso único, 7 dias)
+// =====================================================================
+function novoToken() {
+  const b = new Uint8Array(24);
+  crypto.getRandomValues(b);
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+window.copiarLinkComissao = async function () {
+  const token = novoToken();
+  const expira = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  try {
+    await setDoc(doc(db, "convites_comissao", token), {
+      atletaId, atletaNome: atletaData.nome, ativo: true,
+      expiraEm: Timestamp.fromDate(expira), criadoEm: serverTimestamp(),
+      autorUid: usuarioAtual.uid
+    });
+  } catch (err) {
+    console.error(err);
+    alert("Não foi possível gerar o link. Confira se as regras do Firestore foram atualizadas.");
+    return;
+  }
+  const base = window.location.href.split("?")[0].replace(/[^/]*$/, "");
+  const link = `${base}comissao.html?t=${token}`;
+  try {
+    await navigator.clipboard.writeText(link);
+    alert(`Link copiado. Ele serve só para ${atletaData.nome}, pode ser usado uma vez e vale por 7 dias (até ${expira.toLocaleDateString("pt-BR")}). É só colar na conversa com o membro da comissão.`);
+  } catch (e) {
+    window.prompt("Copie o link abaixo (Ctrl+C) e envie ao membro da comissão:", link);
+  }
+};
+
+async function carregarRespostasLink() {
+  try {
+    const snap = await getDocs(query(collection(db, "respostas_comissao"), where("atletaId", "==", atletaId)));
+    respostasLink = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !r.importada);
+  } catch (err) {
+    console.error(err);
+    respostasLink = [];
+  }
+}
+
+window.incluirRespostaLink = function (id) {
+  lerCamposForm();
+  const r = respostasLink.find(x => x.id === id);
+  if (!r) return;
+  form.comissao.push({ funcao: r.funcao || "Outro", nome: r.nome || "", notas: r.notas || {}, comentario: r.comentario || "", origem: "link", importId: r.id });
+  respostasLink = respostasLink.filter(x => x.id !== id);
+  renderFormCiclo();
+};
+
 window.novoCiclo = function () {
   const anterior = ciclos[ciclos.length - 1];
   form = {
@@ -717,7 +771,8 @@ window.editarCiclo = function (id) {
   abrirFormCiclo();
 };
 
-function abrirFormCiclo() {
+async function abrirFormCiclo() {
+  await carregarRespostasLink();
   document.getElementById("ciclosVisao").style.display = "none";
   document.getElementById("cicloForm").style.display = "block";
   renderFormCiclo();
@@ -787,10 +842,16 @@ function renderFormCiclo() {
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
         <div>
           <h2 style="margin:0;">3. Avaliação da comissão técnica</h2>
-          <p class="hint" style="margin:2px 0 0;">Aplicada em conversa com cada membro e lançada aqui pela psicologia. Opcional.</p>
+          <p class="hint" style="margin:2px 0 0;">Lançada por você após conversar com o membro, ou recebida pelo link enviado à comissão. Opcional.</p>
         </div>
         <button class="btn btn-outline" onclick="adicionarMembro()">+ Adicionar membro</button>
       </div>
+      ${respostasLink.length ? `
+      <div class="membro" style="border:1px dashed #C0A258; background:#FCFBF7;">
+        <strong style="font-size:13px;">Respostas recebidas pelo link (${respostasLink.length})</strong>
+        ${respostasLink.map(r => `<div class="item-row"><span class="txt">${escHtml(r.nome)} · ${escHtml(r.funcao || "")} · ${Object.keys(r.notas || {}).length} nota(s)</span>
+          <button class="btn btn-outline" style="font-size:12px;" onclick="incluirRespostaLink('${escAttr(r.id)}')">Incluir neste ciclo</button></div>`).join("")}
+      </div>` : ""}
       <div id="membrosComissao">
         ${f.comissao.map((m, mi) => `
           <div class="membro">
@@ -801,6 +862,7 @@ function renderFormCiclo() {
                 <input type="text" data-membro="${mi}" data-campo="nome" value="${escAttr(m.nome)}"></div>
               <button class="btn btn-outline" style="font-size:12px; color:#A32D2D; border-color:#A32D2D;" onclick="removerMembro(${mi})">Remover</button>
             </div>
+            ${m.origem === "link" ? `<p class="hint" style="margin:6px 0 0;">Recebida pelo link da comissão.${m.comentario ? " Comentário: " + escHtml(m.comentario) : ""}</p>` : ""}
             <div style="margin-top:8px;">
               ${DIMENSOES.map(d => `<div class="item-row"><span class="txt">${escHtml(d.nome)}</span>${escalaHtml("comissao-" + mi, d.id, (m.notas || {})[d.id])}</div>`).join("")}
             </div>
@@ -931,7 +993,12 @@ window.salvarCiclo = async function () {
     forma: form.forma,
     respostasAtleta: form.respostasAtleta,
     notasPsicologia: form.notasPsicologia,
-    comissao: form.comissao.map(m => ({ funcao: m.funcao || "", nome: (m.nome || "").trim(), notas: m.notas || {} })),
+    comissao: form.comissao.map(m => {
+      const o = { funcao: m.funcao || "", nome: (m.nome || "").trim(), notas: m.notas || {} };
+      if (m.origem) o.origem = m.origem;
+      if (m.comentario) o.comentario = m.comentario;
+      return o;
+    }),
     eventos: form.eventos,
     observacoes: (form.observacoes || "").trim(),
     metas: form.metas,
@@ -949,6 +1016,13 @@ window.salvarCiclo = async function () {
   } catch (err) {
     console.error(err);
     return erro("Não foi possível salvar. Confira se as regras do Firestore foram atualizadas. O que você preencheu continua nesta tela.");
+  }
+  // marca como incluídas as respostas do link usadas neste ciclo (não bloqueia o salvamento)
+  for (const m of form.comissao) {
+    if (m.importId) {
+      try { await updateDoc(doc(db, "respostas_comissao", m.importId), { importada: true, importadaEm: new Date().toISOString() }); }
+      catch (err) { console.error(err); }
+    }
   }
   form = null;
   document.getElementById("cicloForm").style.display = "none";
