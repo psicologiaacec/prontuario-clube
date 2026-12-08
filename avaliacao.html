@@ -45,6 +45,20 @@
   .barra { height: 9px; background: #F1EBDD; border-radius: 5px; overflow: hidden; }
   .barra > div { height: 9px; border-radius: 5px; }
   .olhar-linha { display: grid; grid-template-columns: 74px 1fr 30px; gap: 8px; align-items: center; font-size: 12px; color: #55554E; margin-top: 4px; }
+  .olhar-ponto-linha { display: grid; grid-template-columns: minmax(130px, 210px) 1fr; gap: 14px; align-items: center; padding: 9px 0; border-top: 1px solid #EFEAD9; font-size: 13px; }
+  .olhar-nome { display: flex; flex-direction: column; gap: 3px; font-weight: 600; }
+  .olhar-valores { font-size: 11px; font-weight: 500; color: #8C8A80; }
+  .tag-olhar { font-size: 11px; font-weight: 500; padding: 1px 8px; border-radius: 10px; align-self: flex-start; }
+  .tag-melhor { background: #FBF1DA; color: #7A5E12; }
+  .tag-pior { background: #F6E3DA; color: #A0461F; }
+  .olhar-trilho { position: relative; height: 22px; margin: 0 10px; background: linear-gradient(#E4DFD1, #E4DFD1) center / 100% 2px no-repeat; }
+  .olhar-trilho .faixa { position: absolute; top: 7px; height: 8px; border-radius: 4px; background: #E6DDC4; }
+  .olhar-trilho .ponto { position: absolute; top: 3px; width: 16px; height: 16px; border-radius: 50%; margin-left: -8px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+  .olhar-eixo { display: grid; grid-template-columns: minmax(130px, 210px) 1fr; gap: 14px; font-size: 11px; color: #8C8A80; }
+  .olhar-eixo-num { position: relative; height: 14px; margin: 0 10px; }
+  .olhar-eixo-num span { position: absolute; transform: translateX(-50%); }
+  .olhar-eixo-num span:nth-child(1) { left: 0; } .olhar-eixo-num span:nth-child(2) { left: 25%; } .olhar-eixo-num span:nth-child(3) { left: 50%; } .olhar-eixo-num span:nth-child(4) { left: 75%; } .olhar-eixo-num span:nth-child(5) { left: 100%; }
+  .olhar-grupo { font-size: 12px; margin: 16px 0 0; color: #304E38; text-transform: uppercase; letter-spacing: .04em; }
   .aviso-box { border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
   .aviso-vencida { background: #F6E3DA; color: #7A2E12; border: 1px solid #E8C2B0; }
   .aviso-ok { background: #FFF7E3; color: #6B5A2A; border: 1px solid #E9D8A6; }
@@ -656,13 +670,29 @@ window.renderOlhares = function () {
   if (!temOutros) {
     el.innerHTML = '<p class="hint">Este ciclo ainda não tem avaliação da psicologia nem da comissão. Edite o ciclo para lançar.</p>';
   } else {
-    const blocos = linhas.map((l, k) => `
-      <div class="olhar-bloco" style="margin-top:12px; ${k >= 5 ? "display:none;" : ""}">
-        <div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; font-weight:600;"><span>${escHtml(l.d.nome)}</span><span class="hint" style="margin:0; font-weight:500;">${escHtml(l.nota)}</span></div>
-        ${fontes.map((f, i) => `<div class="olhar-linha"><span>${f.nome}${f.nome === "Comissão" && (c.comissao || []).length ? ` (${c.comissao.length})` : ""}</span><div class="barra"><div style="width:${l.vals[i] === null ? 0 : (l.vals[i] / 5 * 100).toFixed(0)}%; background:${f.cor};"></div></div><span style="text-align:right;">${fmt1(l.vals[i])}</span></div>`).join("")}
-      </div>`).join("");
-    el.innerHTML = `<p class="hint" style="margin:0;">Ordenado pela maior divergência entre os três olhares. Comissão = média dos membros avaliados.</p>${blocos}
-      <button class="btn btn-outline" style="font-size:12px; margin-top:12px;" onclick="this.parentElement.querySelectorAll('.olhar-bloco').forEach(b=>b.style.display='block'); this.remove();">Ver todas as dimensões</button>`;
+    const pos = v => ((v - 1) / 4 * 100).toFixed(1);
+    const nCom = (c.comissao || []).length;
+    const linhaHtml = l => {
+      const validos = l.vals.filter(v => v !== null);
+      const faixa = validos.length >= 2
+        ? `<div class="faixa" style="left:${pos(Math.min(...validos))}%; width:${(pos(Math.max(...validos)) - pos(Math.min(...validos))).toFixed(1)}%;"></div>` : "";
+      const pontos = fontes.map((f, i) => l.vals[i] === null ? "" :
+        `<i class="ponto" style="left:${pos(l.vals[i])}%; background:${f.cor};" title="${f.nome}: ${fmt1(l.vals[i])}"></i>`).join("");
+      const tag = l.nota ? `<span class="tag-olhar ${l.nota.includes("melhor") ? "tag-melhor" : "tag-pior"}">${escHtml(l.nota)}</span>` : "";
+      const valores = fontes.map((f, i) => l.vals[i] === null ? "" : `<span style="color:${f.cor}; font-weight:700;">${fmt1(l.vals[i])}</span>`).filter(Boolean).join(" · ");
+      return `<div class="olhar-ponto-linha"><div class="olhar-nome">${escHtml(l.d.nome)}${tag}<span class="olhar-valores">${valores}</span></div><div class="olhar-trilho">${faixa}${pontos}</div></div>`;
+    };
+    const grupo = (titulo, itens) => itens.length ? `<h3 class="olhar-grupo">${titulo}</h3>${itens.map(linhaHtml).join("")}` : "";
+    const divergem = linhas.filter(l => l.div >= 1.5);
+    const moderada = linhas.filter(l => l.div > 0.5 && l.div < 1.5);
+    const acordo = linhas.filter(l => l.div <= 0.5);
+    el.innerHTML = `
+      <div class="legenda" style="justify-content:flex-start; margin:6px 0 2px;">
+        ${fontes.map(f => `<span><i style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${f.cor};"></i>${f.nome}${f.nome === "Comissão" && nCom ? ` (${nCom})` : ""}</span>`).join("")}
+      </div>
+      <p class="hint" style="margin:0 0 6px;">Cada ponto é uma nota de 1 a 5. A faixa bege mostra a distância entre os olhares. Comissão = média dos membros avaliados.</p>
+      <div class="olhar-eixo"><span></span><div class="olhar-eixo-num">${[1, 2, 3, 4, 5].map(n => `<span>${n}</span>`).join("")}</div></div>
+      ${grupo("Onde os olhares divergem", divergem)}${grupo("Diferença moderada", moderada)}${grupo("Onde há acordo", acordo)}`;
   }
 
   const eventos = (c.eventos || []).map(e => `<div class="entry"><div class="meta">${escHtml(e.quando || "")}</div>${escHtml(e.texto)}</div>`).join("") || '<p class="hint">Nenhum evento registrado.</p>';
